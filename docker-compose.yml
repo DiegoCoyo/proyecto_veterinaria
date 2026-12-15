@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: vetcare-mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: veterinaria_db
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      # Si quieres cargar los datos iniciales, descomenta y crea el archivo init.sql
+      # - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - vetcare-net
+
+  backend:
+    build: ./backend
+    container_name: vetcare-backend
+    restart: always
+    ports:
+      - "3001:3001"
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: root
+      DB_PASSWORD: root
+      DB_NAME: veterinaria_db
+    depends_on:
+      - mysql
+    networks:
+      - vetcare-net
+
+  frontend:
+    build: .
+    container_name: vetcare-frontend
+    restart: always
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - vetcare-net
+
+volumes:
+  mysql_data:
+
+networks:
+  vetcare-net:
+    driver: bridge
